@@ -62,7 +62,8 @@
     <pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/service-callback-rework-analyzer
 cd service-callback-rework-analyzer
 go run . -addr 127.0.0.1:8080 -data ./service-callback-rework-analyzer-data.json</code></pre>
-    <p>Then open <code>http://127.0.0.1:8080</code>. It needs Go 1.25 or later and nothing else. Jobs can be typed in one at a time or imported from a CSV whose first line is <code>job_no,date,kind,asset,customer,model,technician,fault,parts,root_cause</code>. That is this tool's own layout. One bad line refuses the whole file.</p>
+    <p>Then open <code>http://127.0.0.1:8080</code>. It needs Go 1.25 or later and nothing else. Jobs can be typed in one at a time or imported from a CSV whose first line is the one below. That is this tool's own layout. One bad line refuses the whole file.</p>
+    <pre tabindex="0"><code>job_no,date,kind,asset,customer,model,technician,fault,parts,root_cause</code></pre>
 
     <h2>What it does not do</h2>
     <ul>
