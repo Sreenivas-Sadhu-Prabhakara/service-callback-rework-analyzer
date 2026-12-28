@@ -1,0 +1,87 @@
+/* Service Callback & Rework Analyzer: the few components the shared kit does
+   not carry. Built from the kit's tokens so light and dark both work. Bar
+   widths are set through the CSSOM (element.style.width), never inline style
+   attributes, which the CSP would block. */
+
+.tabs { margin: 18px 0; flex-wrap: wrap; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: .98rem; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 72ch; margin: 0 0 12px; }
+.hidden { display: none; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); white-space: pre-line; }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.banner { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px;
+  padding: 10px 14px; margin: 0 0 16px; font-size: .88rem; color: var(--ink); background: var(--surface); }
+
+.asofline { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: end; margin: 22px 0 0; }
+.asofline .field { margin: 0; }
+.windowline { margin: 0 0 8px; font-size: .9rem; color: var(--ink-2); }
+.windowline strong { color: var(--ink); }
+
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 140px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ink); }
+.counts .c .l { font-size: .74rem; color: var(--ink-2); }
+.counts .c.lead { border-left: 3px solid var(--tool); }
+
+.warn-box { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px;
+  padding: 8px 12px; margin: 0 0 10px; font-size: .86rem; color: var(--ink); background: var(--surface); }
+.warn-box.bad { border-left-color: var(--bad); }
+
+.dim { margin: 22px 0 8px; }
+.dim h3 { margin: 0 0 8px; font-size: 1rem; }
+.bars { display: grid; gap: 8px; }
+.barrow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 17rem); gap: 4px 12px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--line); }
+.barrow .lbl { font-weight: 600; overflow-wrap: anywhere; color: var(--ink); }
+.barrow .lbl .var { display: block; font-weight: 400; font-size: .78rem; color: var(--ink-2); }
+.barrow .figs { font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--ink-2); text-align: right; }
+.barrow .figs strong { color: var(--ink); font-size: 1rem; }
+.barrow.few .lbl, .barrow.few .figs strong { color: var(--ink-2); }
+.bar { height: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; width: 0; background: var(--tool); }
+.bar .fill.muted { background: var(--ink-3); }
+.bar .fill.vital { background: var(--bad); }
+.refline { font-size: .82rem; color: var(--ink-2); margin: 6px 0 0; }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: .7rem; padding: 2px 7px; border-radius: 6px;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); white-space: normal; overflow-wrap: anywhere; margin: 2px 4px 2px 0; }
+.chip.bad { color: var(--bad); border-color: var(--bad); }
+.chip.warn { color: var(--ink); border-color: var(--warn); }
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+
+.alike { font-size: .82rem; color: var(--ink); margin: 6px 0 0; padding: 6px 10px; border: 1px dashed var(--warn); border-radius: 6px; }
+
+.record { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 10px; background: var(--surface); }
+.record .head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.record .head strong { font-size: 1rem; }
+.record .meta { font-size: .84rem; color: var(--ink-2); margin: 4px 0 0; overflow-wrap: anywhere; }
+.record .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; align-items: end; }
+.record .acts .field { margin: 0; flex: 1 1 200px; }
+.record.excluded { border-left: 3px solid var(--ink-3); }
+.record.counted { border-left: 3px solid var(--bad); }
+.small { font-size: .8rem; padding: 6px 10px; }
+.check { display: flex; gap: 6px; align-items: center; font-size: .86rem; }
+
+pre.errors { color: var(--bad); white-space: pre-wrap; }
+pre { overflow-x: auto; }
+.empty { font-size: .9rem; color: var(--ink-2); }
+
+@media (max-width: 620px) {
+  .asofline { grid-template-columns: 1fr; }
+  .barrow { grid-template-columns: 1fr; }
+  .barrow .figs { text-align: left; }
+}
+
+@media print {
+  .asofline { display: block; }
+  .tabs, .asofline .field, .btnrow, .flash, #draft-banner:empty, .topbar, .hero, .foot, #panel-add, #panel-jobs, #panel-settings, #panel-callbacks { display: none !important; }
+  .panel[hidden] { display: block !important; }
+  #panel-add[hidden], #panel-jobs[hidden], #panel-settings[hidden], #panel-callbacks[hidden] { display: none !important; }
+  .bar .fill { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

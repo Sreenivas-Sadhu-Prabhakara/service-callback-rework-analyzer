@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Service Callback &amp; Rework Analyzer · Open MSME</title>
+<meta name="description" content="A free, offline tool for repair firms that links each service job to the earlier visit on the same appliance, flags repeat repairs inside your callback window, and shows callback rates by technician, model, fault code and spare part with a Pareto of root causes.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Callback Analyzer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India and the Philippines</p>
+    <h1>Service callback and rework analyzer</h1>
+    <p class="lede">A repair that fails again inside the warranty window means a free repeat visit. This tool finds those repeat visits in your own job records and shows which technician, product model, fault code and spare part they come from.</p>
+    <div class="who">
+      <span class="pill">Service managers at appliance, aircon/HVAC and electronics repair firms</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>It links each job to the earlier visit on the same appliance.</strong> Two jobs are the same appliance when they carry the same asset ID (a serial number or your own tag). Case, spaces and punctuation are ignored, so <code>SN-12 34</code> and <code>sn1234</code> match. When one of the two jobs has no asset ID, they are linked only if both the customer and the product model match, so a customer's fridge and aircon are never linked to each other. Each link says which of the two ways it was found.</p>
+    <p><strong>It flags callbacks.</strong> A <em>repair</em> visit that falls within your callback window of the earlier visit (the window's last day included) is a callback. Installations and planned services are never callbacks themselves, but a breakdown soon after one is a callback against it. You can mark a repeat visit as unrelated, with a reason. It then leaves the rates but is still counted and listed.</p>
+    <p><strong>It charges the callback to the visit that did not hold.</strong> The technician, model, fault code and parts that count are those of the earlier job, not of the repeat visit. In a chain of three visits, the third is charged to the second.</p>
+    <p><strong>It only judges jobs whose window has closed.</strong> A job done last week cannot have been called back yet. Counting it as one that held would make the rates look better than they are. Jobs still inside the window are shown as "open", along with how many of them have already come back.</p>
+    <p><strong>It charts callback rates</strong> by technician, product model, fault code and spare part, with the number of closed jobs beside every rate. Groups with fewer closed jobs than your minimum are marked "too few jobs to judge" and listed last, so one job that came back does not top the chart at 100%.</p>
+    <p><strong>It builds a Pareto of root causes.</strong> You record why each earlier repair did not hold. Causes are counted largest first, with a running share, and the "vital few" that make up the first 80 per cent are marked. Callbacks with no cause recorded get a bar of their own.</p>
+
+    <h2>A worked example (made up)</h2>
+    <p>These figures are invented to show the arithmetic. They are not a benchmark. The window is 30 days and the analysis is run on 29 December 2026.</p>
+    <ul>
+      <li>JC-101, 2 Sep, Ramesh repairs aircon AC-1001 (fault E4, capacitor). JC-103, 20 Sep, Joy is back at <code>ac 1001</code>: 18 days, a callback charged to Ramesh.</li>
+      <li>JC-104, 1 Oct, Ramesh installs AC-3003. JC-105, 9 Oct, a gas-leak repair: 8 days, a callback charged to the installation.</li>
+      <li>JC-107, 20 Oct, Joy repairs Mrs Gupta's fridge (no serial recorded). JC-108, 4 Nov, Ramesh is back at <code>gupta</code>, <code>Fridge R200</code>: linked by customer and model, 15 days, charged to Joy.</li>
+      <li>JC-109, 10 Nov, AC-1001 again: 51 days after JC-103, outside the window, not a callback.</li>
+      <li>JC-110, 10 Dec, and its callback JC-111, 20 Dec: JC-110 is only 19 days old, so its window is still open. It is shown as open and already back, and it is left out of the rate.</li>
+    </ul>
+    <p>Nine jobs are dated more than 30 days before 29 December, and three of them came back: 3 ÷ 9 = <strong>33.3%</strong>. Ramesh did five of the nine, and two of his came back (JC-101 and JC-104): <strong>40.0%</strong>. Joy did four, and one came back: <strong>25.0%</strong>. Mark JC-105 as unrelated ("customer drilled through the pipe") and the overall rate falls to 2 ÷ 9 = <strong>22.2%</strong>, and Ramesh's to 1 ÷ 5 = <strong>20.0%</strong>.</p>
+
+    <h2>The rules it uses</h2>
+    <p>No law or regulation is applied. The callback window and the minimum number of jobs to judge a group are your firm's own policy, and you set them. Most firms set the window to the period of their repair warranty. Until you save your own settings, the tool shows its 30-day starting value as a value you have not set. Rates are rounded half up to a tenth of a per cent.</p>
+
+    <h2>Install and run</h2>
+    <pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/service-callback-rework-analyzer
+cd service-callback-rework-analyzer
+go run . -addr 127.0.0.1:8080 -data ./service-callback-rework-analyzer-data.json</code></pre>
+    <p>Then open <code>http://127.0.0.1:8080</code>. It needs Go 1.25 or later and nothing else. Jobs can be typed in one at a time or imported from a CSV whose first line is <code>job_no,date,kind,asset,customer,model,technician,fault,parts,root_cause</code>. That is this tool's own layout. One bad line refuses the whole file.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not price callbacks. It counts them.</li>
+      <li>It cannot find a callback on a job it cannot link. A job with no asset ID, and no customer and model, is counted as unlinkable and shown, never silently treated as fine.</li>
+      <li>It shows look-alike spellings that are a character or two apart (<code>AC-1001</code> and <code>AC-1O01</code>), but it cannot know that "A. Rao" is "Asha Rao". Type names the same way every time.</li>
+      <li>It says nothing about why a technician's rate is high. Harder jobs, older appliances and bad batches of spares all raise it.</li>
+      <li>It does not sync between devices, and it makes no network request of any kind.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts.</span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

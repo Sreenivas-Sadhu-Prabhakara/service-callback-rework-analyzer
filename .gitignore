@@ -1,0 +1,5 @@
+/service-callback-rework-analyzer
+*-data.json
+*-data.json.tmp-*
+.tmp/
+.DS_Store

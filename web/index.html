@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Service Callback &amp; Rework Analyzer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Callback Analyzer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India and the Philippines</p>
+    <h1>Which technician, model, fault or part is sending you back for free?</h1>
+    <p class="lede">Each job is linked to the earlier visit on the same appliance. A repair visit inside your callback window counts against the visit before it, the one whose repair did not hold. Rates use only jobs whose window has closed.</p>
+    <div class="who">
+      <span class="pill">Appliance, aircon/HVAC and electronics repair</span>
+      <span class="pill">Runs on your machine, nothing is sent anywhere</span>
+    </div>
+  </section>
+
+  <div class="asofline">
+    <div class="field">
+      <label for="asof">Analyse as of <span class="hint">leave empty for today; a past date shows what you knew then</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+    <p class="windowline" id="windowline"></p>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="rates" aria-pressed="true">Callback rates</button>
+    <button type="button" data-tab="pareto" aria-pressed="false">Root causes</button>
+    <button type="button" data-tab="callbacks" aria-pressed="false">Callbacks</button>
+    <button type="button" data-tab="add" aria-pressed="false">Add a job</button>
+    <button type="button" data-tab="jobs" aria-pressed="false">Jobs &amp; import</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div class="banner" id="draft-banner" hidden></div>
+
+  <section class="card panel" id="panel-rates">
+    <h2>Callback rate</h2>
+    <div class="counts" id="counts"></div>
+    <div id="warnings"></div>
+    <div id="dims"></div>
+    <p class="note">A rate is the share of closed jobs that came back: jobs dated more than the window before the analysis date, so a callback can no longer arrive. Jobs still inside the window are shown as "open" and left out, because counting them would make every recent job look like one that held. The technician, model, fault and parts are those of the earlier visit. A job with two parts counts once under each part.</p>
+  </section>
+
+  <section class="card panel" id="panel-pareto" hidden>
+    <h2>Root causes of callbacks, largest first</h2>
+    <p class="hint">Every counted callback is here, including those inside a window that is still open. A callback with no root cause recorded has its own bar; record causes under Callbacks. The causes marked "vital few" make up the first 80 per cent.</p>
+    <div id="pareto"></div>
+  </section>
+
+  <section class="card panel" id="panel-callbacks" hidden>
+    <h2>Repeat visits, newest first</h2>
+    <p class="hint">Every repair inside the window of an earlier visit. Record why the earlier repair did not hold, or mark a repeat visit as unrelated (it then leaves the rates but stays counted and listed here).</p>
+    <div id="lookalikes"></div>
+    <div id="callback-list"></div>
+  </section>
+
+  <section class="card panel" id="panel-add" hidden>
+    <h2 id="add-title">Add a completed job</h2>
+    <form id="job-form" autocomplete="off">
+      <input type="hidden" id="j-id" value="0">
+      <div class="row2">
+        <div class="field">
+          <label for="j-no">Job or ticket number <span class="hint">each number once</span></label>
+          <div class="inp"><input type="text" id="j-no" required placeholder="JC-1042"></div>
+        </div>
+        <div class="field">
+          <label for="j-date">Date the work was done</label>
+          <div class="inp"><input type="date" id="j-date" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-kind">Kind of visit</label>
+          <select id="j-kind">
+            <option value="repair">Repair (customer called, something broke)</option>
+            <option value="installation">Installation</option>
+            <option value="planned">Planned service, AMC visit or inspection</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="j-tech">Technician</label>
+          <div class="inp"><input type="text" id="j-tech" required placeholder="Full name, spelt the same every time"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-asset">Asset ID <span class="hint">serial number or your own tag</span></label>
+          <div class="inp"><input type="text" id="j-asset" placeholder="Serial on the rating plate"></div>
+        </div>
+        <div class="field">
+          <label for="j-customer">Customer <span class="hint">name or phone</span></label>
+          <div class="inp"><input type="text" id="j-customer" placeholder="Used only when there is no asset ID"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="j-model">Product model</label>
+          <div class="inp"><input type="text" id="j-model" placeholder="Brand and model"></div>
+        </div>
+        <div class="field">
+          <label for="j-fault">Fault code</label>
+          <div class="inp"><input type="text" id="j-fault" placeholder="Your own code or the unit's error code"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="j-parts">Spare parts fitted <span class="hint">separate with ;</span></label>
+        <div class="inp"><input type="text" id="j-parts" placeholder="Part; another part"></div>
+      </div>
+      <p class="hint" id="j-link-hint">Without an asset ID, a job is linked by customer and model together. With neither, it cannot be linked to anything and is counted as unlinkable.</p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="j-save">Save job</button>
+        <button class="btn ghost" type="button" id="j-cancel" hidden>Cancel the edit</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card panel" id="panel-jobs" hidden>
+    <h2>Jobs</h2>
+    <div class="btnrow">
+      <a class="btn ghost" id="export" href="api/links.csv">Download every job with its link (CSV)</a>
+      <button class="btn ghost" type="button" id="print">Print the rates</button>
+    </div>
+    <h3 class="sub">Import a CSV of jobs</h3>
+    <p class="hint">The first line holds the column names. One bad line refuses the whole file, so you never analyse half of it. This is this tool's own layout, not any published format. Dates are YYYY-MM-DD only, kind is repair, installation or planned, and parts are separated by ;.</p>
+    <pre tabindex="0" id="columns"></pre>
+    <div class="field">
+      <label for="import-file">CSV file</label>
+      <input type="file" id="import-file" accept=".csv,text/csv">
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="import-run">Import</button></div>
+    <pre class="errors" id="import-errors" tabindex="0" hidden></pre>
+    <h3 class="sub">All jobs, newest first</h3>
+    <div class="field">
+      <label for="job-filter">Find <span class="hint">job number, asset, customer or technician</span></label>
+      <div class="inp"><input type="text" id="job-filter"></div>
+    </div>
+    <div id="job-list"></div>
+  </section>
+
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <p class="hint">These are your firm's own policy. No law sets a callback window; most firms use the period of their repair warranty.</p>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-window">Callback window <span class="hint">days after a visit</span></label>
+          <div class="inp"><input type="text" inputmode="numeric" id="s-window" required><span class="suf">days</span></div>
+        </div>
+        <div class="field">
+          <label for="s-min">Fewest closed jobs to judge a group</label>
+          <div class="inp"><input type="text" inputmode="numeric" id="s-min" required><span class="suf">jobs</span></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <p class="note">Changing the window re-reads every job, past ones too: that is the point of an analysis tool, so the window in use is printed on every page and in every export. Root causes and "not a callback" marks on visits that stop being callbacks are listed under Callback rates.</p>
+    <h3 class="sub">Where your data is</h3>
+    <p class="hint">One file on this machine, readable only by your user account. It holds customer names or phones and technicians' work records. Back it up by copying it.</p>
+    <pre tabindex="0" id="datafile"></pre>
+    <h3 class="sub">Related Open MSME tools</h3>
+    <p class="hint">Plain text to copy into your browser; this tool makes no network request. Asset QR Service History (MSME-340) keeps one appliance's history; Gadget Repair Job-Ticket &amp; Device Intake (MSME-740) takes the job in.</p>
+    <pre tabindex="0">https://sreenivas-sadhu-prabhakara.github.io/asset-qr-service-history/
+https://sreenivas-sadhu-prabhakara.github.io/gadget-repair-job-ticket-device-intake/</pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your jobs stay on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
