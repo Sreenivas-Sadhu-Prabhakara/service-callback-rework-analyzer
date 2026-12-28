@@ -48,7 +48,9 @@ func OpenStore(path string) (*Store, error) {
 		// An empty file is a cut-off one, not a new register. Opening it as new would hide the loss.
 		return nil, fmt.Errorf("the data file %s is empty: put your backup copy in its place, or delete the file to start a new register", absolute)
 	}
-	loaded := callback.New()
+	// Zero, not New(): a file without settings ("null", "{}", another tool's
+	// data) must fail Check rather than borrow the defaults and be overwritten.
+	loaded := &callback.Register{}
 	if err := json.Unmarshal(raw, loaded); err != nil {
 		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
 	}

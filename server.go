@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -37,6 +38,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		// Another site open in the same browser can send a text/plain or form POST
+		// with no preflight; a text/csv import, PUT or DELETE needs one this server never answers.
+		ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if r.Header.Get("Sec-Fetch-Site") == "cross-site" || (r.Method == http.MethodPost && ct != "text/csv") {
+			writeError(w, http.StatusForbidden, errors.New("writes are accepted only from this tool's own page"))
+			return
+		}
+	}
 	s.mux.ServeHTTP(w, r)
 }
 

@@ -39,9 +39,41 @@ func do(t *testing.T, srv *Server, method, target string, body any) *httptest.Re
 		raw, _ := json.Marshal(b)
 		reader = bytes.NewReader(raw)
 	}
+	req := httptest.NewRequest(method, target, reader)
+	if _, isCSV := body.(string); isCSV {
+		req.Header.Set("Content-Type", "text/csv") // what the page sends
+	} else if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, httptest.NewRequest(method, target, reader))
+	srv.ServeHTTP(rec, req)
 	return rec
+}
+
+// A page on another site can POST text/plain or a form without a preflight: it must not import jobs.
+func TestCrossSiteWritesRefused(t *testing.T) {
+	srv := newTestServer(t, filepath.Join(t.TempDir(), "d.json"))
+	for _, h := range []map[string]string{{"Content-Type": "text/plain"}, {"Content-Type": "application/x-www-form-urlencoded"}, {}, {"Content-Type": "text/csv", "Sec-Fetch-Site": "cross-site"}} {
+		req := httptest.NewRequest("POST", "/api/jobs.csv", strings.NewReader(csvIn))
+		for k, v := range h {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		if rec.Code != 403 {
+			t.Errorf("%v: status %d, want 403", h, rec.Code)
+		}
+	}
+	req := httptest.NewRequest("PUT", "/api/settings", strings.NewReader(`{"windowDays":"1","minJobs":"1"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	if srv.ServeHTTP(rec, req); rec.Code != 403 {
+		t.Errorf("cross-site PUT: status %d, want 403", rec.Code)
+	}
+	if st := decode[stateResponse](t, do(t, srv, "GET", "/api/state", nil)); len(st.Jobs) != 0 || st.Settings.WindowDays != 30 {
+		t.Fatalf("a refused write changed the register: %+v", st)
+	}
 }
 
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
@@ -149,6 +181,9 @@ func TestDamagedDataFileIsRefused(t *testing.T) {
 		"empty":      "",
 		"cut off":    `{"settings":{"windowDays":30,"minJobs":10},"jobs":[{"id":1,"jobNo":"A"`,
 		"bad window": `{"settings":{"windowDays":0,"minJobs":10},"jobs":[],"nextId":1}`,
+		"null":       "null",
+		"bare":       "{}",
+		"other tool": `{"settings":{"firm":"x","currency":"INR","warnPenaltyBP":300},"technicians":[],"entries":[]}`,
 		"bad job":    `{"settings":{"windowDays":30,"minJobs":10},"jobs":[{"id":1,"jobNo":"A","date":"2026-02-30","kind":"repair","technician":"T"}],"nextId":2}`,
 	} {
 		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "")+".json")
